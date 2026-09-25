@@ -34,3 +34,30 @@ deployment, a remote, a live source, or a live model provider.
 was added from the factory runner template to pin LF line endings. Both are bootstrap
 housekeeping and are covered by the same approval as D-001. Later changes to either are
 ordinary protected-file changes.
+
+## D-003 — Foreman rulings on ticket 0001's flagged items
+
+**Date:** 2026-09-25 · **Foreman** · **Status:** in force
+
+The ticket's frozen writable list used flat paths, so the authorisation in D-001 is
+corrected to the paths actually created, which D-001 already covers:
+
+- `src/s64_lead_engine/migrations/env.py` and
+  `src/s64_lead_engine/migrations/versions/0001_initial.py` (not `persistence/migrations/**`)
+- the bearer-token dependency lives inside `src/s64_lead_engine/app.py`; there is no
+  `security/auth.py`
+
+Later edits to any of those paths still need their own authorisation.
+
+Rulings:
+
+1. **`uv.lock` is committed in issue 0002.** An untracked lockfile is a reproducibility
+   hole, and 0002 has room inside its file cap. It was correctly left out of 0001 rather
+   than breaking the cap.
+2. **`.env.example` being matched by `.env.*` is a real defect.** The correct fix is a
+   negation line (`!.env.example`) in `.gitignore`. `.gitignore` is a protected file, so
+   this needs owner authorisation and is not done yet.
+3. Local Postgres for this ticket publishes host port 5434. Port 5433 belongs to another
+   project's live container and must not be touched. Recorded for later tickets.
+4. `worker: "ok"` in `/health` is a stub. Issue 0002 must make it a real worker heartbeat
+   before the health check can be called honest.

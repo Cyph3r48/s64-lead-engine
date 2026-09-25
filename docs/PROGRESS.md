@@ -6,11 +6,12 @@ credentials, or host details.
 
 ## Current position
 
-**Phase 0 (bootstrap) in progress. Nothing runs yet.** The guidance layer exists, the
-repository has no source, and the walking skeleton is the next work.
+**Phase 0 (bootstrap). Ticket 0001 is built, tested, and reviewed — awaiting the owner's
+merge approval.** The guidance layer exists, the app runs, and one campaign can be created
+and read back over REST against real Postgres.
 
-Dial: target 3, **operating 1**, ship human. The trigger is not armed and will not be
-until a lap has been proven by hand.
+Dial: target 3, **operating 1**, ship human. The trigger is not armed and will not be until a
+lap has been proven by hand.
 
 ## Completed work
 
@@ -20,6 +21,10 @@ until a lap has been proven by hand.
 | Specification made readable | `docs/SPEC.md` generated from the owner's `.docx`; the `.docx` remains the source |
 | Guidance layer | `MISSION.md`, `FACTORY_RULES.md`, `AGENTS.md` committed at `bfa5895` |
 | Repository | git initialised, `.gitignore`, `.gitattributes`, no remote |
+| Context policy | `.pi/settings.json` compacts workers at ~65% of the window instead of pi's default ~87.5% |
+| **Ticket 0001 — build** | `fea8eb3` on `agent/skeleton-0001`: app starts, `/health`, bearer→tenant, exact-mode campaign REST, one migration, 6 tests. 12 files, 497 lines — inside the cap |
+| Ticket 0001 — Tester (round 2) | **PASS.** Verdict and raw evidence in `.factory/runs/0001-tester.md` |
+| Ticket 0001 — Reviewer | **PASS.** 12/12 files, 100% coverage, 0 skipped, 0 unresolved, proof bound to `fea8eb3`. `.factory/runs/0001-review.md` |
 
 ## Owner decisions in force
 
@@ -34,22 +39,32 @@ until a lap has been proven by hand.
 
 ## Open failures and gaps
 
-- No source code, no tests, no harness, no `factory/` runner, no holdout.
-- `gh` is not installed, so the file backend (`issues/`) is the state machine and there is
-  no remote.
-- `ocr` v1.10.0 is installed and pinned, but no review has been run through it yet.
-- Nothing has been reviewed, merged, or deployed.
+- **0001 is not merged.** Ship needs the owner's merge approval; deploy approval is separate
+  and neither is granted. `main` is still at `3902603`.
+- No harness, no `factory/` runner, no holdout, and no trigger. A lap has been run by hand,
+  which is what dial 1 means, and it is not evidence that unattended operation is safe.
+- `gh` is not installed, so the file backend (`issues/`) is the state machine and there is no
+  remote.
+- `worker: "ok"` in `/health` is a stub until 0002 gives the worker a real heartbeat.
+- `uv.lock` is untracked; D-003.1 commits it in 0002.
+- `.env.example` is force-added because `.gitignore`'s `.env.*` pattern matches it. The fix is a
+  negation line and needs owner authorisation, since `.gitignore` is protected.
+- State columns are varchar with no DB-level CHECK (D-004.6).
+- Nothing is deployed.
 
 ## Next task
 
-`issues/0001-walking-skeleton-core.md` — the first half of the walking skeleton. READY.
-`issues/0002-walking-skeleton-journey.md` is BLOCKED on 0001 and must not be started.
+**Blocked on the owner's merge approval for 0001.**
+
+Then `issues/0002-walking-skeleton-journey.md` — run start, the evidence chain, and a
+published lead, with the spec-shaped wire contract. It carries the D-004 authorisation for one
+new migration (`0002_signals.py`).
 
 The skeleton is deliberately tiny: exact-mode campaign → run → one published lead with one
-evidence-backed reason, over REST, with Postgres and a health endpoint. It is **not** the
-MVP. Guided mode, MCP, exports, dispositions, review intelligence, Jev, Playwright,
-ScrapeGraphAI, discovery sources, the MCA pack, and any UI are issues — the factory
-building them is the point.
+evidence-backed reason, over REST, with Postgres and a health endpoint. It is **not** the MVP.
+Guided mode, MCP, exports, dispositions, review intelligence, Jev, Playwright, ScrapeGraphAI,
+discovery sources, the MCA pack, and any UI are issues — the factory building them is the
+point.
 
 ## Resume procedure
 

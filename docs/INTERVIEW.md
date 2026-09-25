@@ -43,7 +43,26 @@ owner approval and the required evidence.
 
 ## Round 2 — in progress
 
-*(answers appended below as they land)*
+**R1.3 follow-up — blast radius.** (a) A paying client receives wrong or unfounded lead
+data; worst case the client is lost. This is the dominant failure mode and sets how much
+checking must be code rather than instruction.
+
+**R2.2 — what stops everything.** (a) cross-tenant leak — one customer's campaign or leads
+visible to another; (d) a suppression instruction ignored. Nothing else rises to
+stop-everything. Open question: whether "no evidence, therefore not a fact" belongs on
+this list, since it is the mechanism behind the chosen blast radius.
+
+**R2.1 — never, not in a year.** The drafted read confirmed as correct:
+
+- Never: outreach of any kind (a); buying data, bypassing auth, evading controls,
+defeating CAPTCHAs, ignoring source terms (b); credit, underwriting, funding offers,
+lender matches (c); inferring distress, protected traits, wealth, sensitive attributes (d);
+ad campaigns or creative, renders, microsites, lead pricing, media spend (g); deep research
+of every candidate (h); estimating website age from appearance (i).
+- Not now (backlog, must not be listed out-of-scope): training a custom ML model (e);
+visual workflow builder, plugin marketplace, general-purpose browser agent (f).
+
+Nothing further to add to the refuse list.
 
 ## Open environment facts
 

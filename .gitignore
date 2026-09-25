@@ -1,0 +1,15 @@
+# secrets / env
+.env
+.env.*
+*.env
+secrets/
+# runtime
+.factory/runs/
+.factory/locks/
+.artifacts/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+# os
+.DS_Store

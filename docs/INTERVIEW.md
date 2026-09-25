@@ -64,6 +64,49 @@ visual workflow builder, plugin marketplace, general-purpose browser agent (f).
 
 Nothing further to add to the refuse list.
 
+**R2.2 confirmation — yes.** "No evidence, therefore not a fact" is an invariant, alongside
+tenant isolation and suppression. The spec's rule that an inference is never presented as
+a sourced fact is the mechanism behind the chosen blast radius.
+
+**R2.3 — how a change is checked.** Run the repo's checks, then drive the changed flow end
+to end and look at the actual output. Recorded consequence: the checks themselves are
+rubber-stamped; the manual flow drive is the real check. That flow drive is what the E2E
+harness has to replace, because it is the step that goes away at dial 3.
+
+**R2.3b — proof it is running.** All three, with the complete lead request as the evidence.
+Split into two markers: `APP_STARTED` = health endpoint returns a known body and the worker
+is alive against a moving queue; `E2E_PASSED` = a campaign produces a complete lead whose
+reason codes resolve to captured evidence.
+
+**R2.4 — the laziest fake pass.** The owner did not know where the weaknesses are without
+testing. Drafted for correction:
+
+| Lazy pass | Caught by diff review? | Required code defense |
+|---|---|---|
+| Delete or skip a failing test | yes | ratchet floor on assertion count |
+| Mock the thing under test | yes, if the E2E drives the real app | E2E starts the real process |
+| Special-case the test input | yes | mutation set |
+| Weaken an assertion | yes | ratchet + mutation set |
+| Return `UNKNOWN` for everything | **no** | holdout where `UNKNOWN` is the wrong answer |
+
+The last row is product-specific: `UNKNOWN` is a legitimate S64 state, so returning it
+makes honest code pass honest tests while destroying the product. No diff review can catch
+it. This is the reason dial 3 requires a holdout.
+
+**R2.5a — a bug that got past the tests.** (a) *Saved but did not reload*: a run completes,
+the process restarts, and the state or lead is gone. What would have caught it: the E2E
+restarts the app mid-journey and reads the lead back. Becomes a holdout composed scenario:
+make one, restart, is it still there.
+
+**R2.5b — the quiet break that hurts most.** (a) `UNKNOWN` silently becomes `ABSENT` — a
+blocked or unreadable page is recorded as a negative fact and leads are scored on it.
+Becomes the primary holdout case: a scenario whose true answer is `ABSENT` or `PRESENT`,
+where `UNKNOWN` must fail.
+
+**R2.7 — proving it live.** All three: the full journey against the deployed instance, the
+lead endpoint returning a populated evidence block, and the ops view (queue depth, cost so
+far, last successful run).
+
 ## Open environment facts
 
 - `ocr` v1.10.0 present at `~/.local/bin/ocr`.

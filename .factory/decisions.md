@@ -61,3 +61,33 @@ Rulings:
    project's live container and must not be touched. Recorded for later tickets.
 4. `worker: "ok"` in `/health` is a stub. Issue 0002 must make it a real worker heartbeat
    before the health check can be called honest.
+
+## D-004 — wire contracts follow the spec; internal column names do not have to
+
+**Date:** 2026-09-25 · **Foreman ruling, owner instruction "autonomously through the skeleton"** · **Status:** in force, owner confirmation requested
+
+The Tester found that ticket 0001's column names (`name`, `canonical_domain`, `phone`) diverge
+from `docs/SPEC.md`'s canonical schemas (`legal_or_display_name`, `registrable_domain`,
+`phone_e164`). That divergence was the Foreman's, not the Builder's.
+
+Rulings:
+
+1. **Database column names are internal.** They may differ from the spec's JSON field names and
+   are not churned for cosmetics. No rename happens.
+2. **Every wire contract follows `docs/SPEC.md` verbatim.** The lead body is
+   `Score and published lead`; scores break down by `signal_id`; the evidence graph is a
+   separate endpoint. Issue 0002's contract has been corrected, and the correction cost was
+   zero because no wire contract yet exposes those fields.
+3. **An unhandled error is still an envelope error.** `internal_error` joins the code set.
+   Ticket 0001 is returned to the Builder for this alone.
+4. **Issue 0002 may add one migration, `0002_signals.py`**: `signal`, `signal_evidence`,
+   `score_breakdown`, dropping the unused `lead_reason` and `lead_reason_evidence`. Explicit
+   DDL with a working `downgrade`. This is the only new migration authorised, and the owner
+   is asked to confirm it.
+5. Accepted without change, from the Tester's observations: invalid UUID → `422` (a malformed
+   UUID is a request-validation error and the envelope is preserved); the dev DSN default in
+   `settings.py`; campaign state reusing `RunState`.
+6. **Recorded gap, deliberately not fixed now:** state columns are varchar without a DB-level
+   `CHECK`, so a raw-SQL write can store a bogus state. The ABSENT-requires-coverage
+   constraint is DB-enforced because it backs a hard invariant; state validity does not, and
+   the app-side `StrEnum` is the guard. Revisit when a raw-SQL or migration path writes state.

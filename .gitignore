@@ -13,3 +13,6 @@ __pycache__/
 node_modules/
 # os
 .DS_Store
+# factory
+.worktrees/
+.factory/STOP

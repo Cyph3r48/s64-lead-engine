@@ -91,3 +91,23 @@ Rulings:
    `CHECK`, so a raw-SQL write can store a bogus state. The ABSENT-requires-coverage
    constraint is DB-enforced because it backs a hard invariant; state validity does not, and
    the app-side `StrEnum` is the guard. Revisit when a raw-SQL or migration path writes state.
+
+## D-005 — destructive verification gets its own database
+
+**Date:** 2026-09-25 · **Foreman ruling** · **Status:** in force, proposed for `AGENTS.md`
+
+The Tester's migration round-trip (`alembic downgrade base` → `upgrade head`) dropped every
+table in `.worktrees/skeleton-0001`'s database while the Builder was still using it. The
+Builder's next request raised a foreign-key violation and returned a 500. That 500 is how the
+error-envelope defect was proven fixed, but the collision is a process defect, not luck.
+
+Ruling:
+
+1. **A verification run that drops, truncates, or rewrites data uses its own database.** Never
+   the shared dev database. Each worktree gets its own database name on the shared container
+   (`s64_0001`, `s64_0002`, …); a destructive round-trip uses a throwaway database it creates
+   and drops itself.
+2. **No seat mutates another seat's data.** Seeding fixtures is fine. Dropping tables, wiping
+   rows, or resetting a schema is not, outside its own database.
+3. Worktrees do not isolate shared resources. A green check against a database another seat
+   is mid-run in is not evidence.

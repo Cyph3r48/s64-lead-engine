@@ -75,8 +75,12 @@ as **D-001**. It authorises creating them in this ticket only.
 Errors are always:
 
 ```json
-{"error": {"code": "unauthorized|not_found|validation_error", "message": "...", "details": {}}}
+{"error": {"code": "unauthorized|not_found|validation_error|internal_error", "message": "...", "details": {}}}
 ```
+
+Application errors always use this envelope, including unhandled failures. A framework-level
+`404` or `405` for an unknown route or method returns FastAPI's default `{"detail": ...}`;
+that is out of scope for this ticket.
 
 **Auth.** One dependency: bearer token → tenant. Token hashes and their tenant come from
 settings (`S64_TENANT_TOKENS`, a JSON map of token-hash → tenant id). Missing or invalid

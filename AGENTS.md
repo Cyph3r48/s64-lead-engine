@@ -64,6 +64,15 @@ inside a reviewed diff.
 - Worktrees do not isolate shared resources: confirm a dev server port answers *your*
   process before trusting it, and never run migrations or schema experiments against a
   shared database.
+- **One shared Postgres container, one database per worktree.** Use distinct database names
+  (`s64_0001`, `s64_0002`) on the same container; do not start a second container on the same
+  port.
+- **Destructive verification gets its own database.** Anything that drops, truncates, or
+  rewrites data (an Alembic `downgrade`, a table wipe, a reset) runs against a throwaway
+  database the verifying seat creates and drops itself. Never against a database another
+  seat is mid-run in. A green check against a database somebody else is using is not
+  evidence. This rule exists because a Tester's migration round-trip dropped the Builder's
+  tables mid-run once.
 - If a conflict cannot be resolved confidently, stop and report instead of guessing.
 
 ## Hard architecture invariants

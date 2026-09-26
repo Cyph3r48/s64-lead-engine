@@ -1,13 +1,12 @@
 ---
 id: 0002
 title: Complete the journey — a run produces a published lead whose reason resolves to evidence
-state: blocked
+state: accepted
 priority: high
 area: detection, signals, scoring
 filed-by: foreman
 opened: 2026-09-25
-blocked-by: 0001
-base-sha: set at dispatch
+base-sha: aa50b8d19df089336d24cefc90c001ae4bc9fab2
 worktree: .worktrees/skeleton-0002
 branch: agent/skeleton-0002
 cap: 500 lines, 12 files
@@ -15,7 +14,7 @@ cap: 500 lines, 12 files
 
 # Walking skeleton, part 2 of 2
 
-**BLOCKED on `0001`.** Part 2 of 2. Do not start it until the run state is `succeeded`.
+**READY.** `0001` is merged into `main` at `aa50b8d`. Branch from that.
 
 Part 1 delivered: an app that starts, answers `/health`, authenticates, and creates a
 tenant-scoped campaign. Part 2 makes the campaign actually produce a lead — with the
@@ -126,14 +125,20 @@ Business fields, where they appear, are the spec's: `legal_or_display_name`,
 
 ## Acceptance checks — run these and report exit codes
 
+`docker compose up -d postgres` runs **once, from the repository root**, and produces the
+shared container `s64leadengine-postgres-1` on host port 5434. Do not start a second
+container on that port. Create your own database (`s64_0002`) and point `DATABASE_URL` at it.
+Destructive verification uses a throwaway database you create and drop (D-005). It is the
+repo root's compose file that owns the container, not the worktree's copy.
+
 ```bash
-docker compose up -d postgres
+docker ps                                  # expect s64leadengine-postgres-1 healthy on 5434
 uv sync
 uv run alembic upgrade head
 uv run ruff check .
 uv run pytest -q
-uv run uvicorn s64_lead_engine.app:app --port 8011 &
-# create campaign, start run, read the lead with curl; paste the lead JSON
+uv run uvicorn s64_lead_engine.app:app --port 8012 &
+# create campaign, start run, read the lead and its evidence graph with curl; paste both
 ```
 
 ## Stop conditions

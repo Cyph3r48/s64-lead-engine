@@ -6,9 +6,10 @@ credentials, or host details.
 
 ## Current position
 
-**Phase 0 (bootstrap). Ticket 0001 is built, tested, and reviewed — awaiting the owner's
-merge approval.** The guidance layer exists, the app runs, and one campaign can be created
-and read back over REST against real Postgres.
+**Phase 0 (bootstrap). Ticket 0001 is merged into `main` at `6c07571`. Ticket 0002 is in
+progress.** The guidance layer exists, the app runs, and one campaign can be created and read
+back over REST against real Postgres. The shared dev database is the container
+`s64leadengine-postgres-1` on host port 5434, started from the repository root.
 
 Dial: target 3, **operating 1**, ship human. The trigger is not armed and will not be until a
 lap has been proven by hand.
@@ -25,6 +26,7 @@ lap has been proven by hand.
 | **Ticket 0001 — build** | `fea8eb3` on `agent/skeleton-0001`: app starts, `/health`, bearer→tenant, exact-mode campaign REST, one migration, 6 tests. 12 files, 497 lines — inside the cap |
 | Ticket 0001 — Tester (round 2) | **PASS.** Verdict and raw evidence in `.factory/runs/0001-tester.md` |
 | Ticket 0001 — Reviewer | **PASS.** 12/12 files, 100% coverage, 0 skipped, 0 unresolved, proof bound to `fea8eb3`. `.factory/runs/0001-review.md` |
+| Ticket 0001 — merge | Owner approved; squash-merged to `main` as `6c07571`. Worktree and branch closed |
 
 ## Owner decisions in force
 
@@ -39,8 +41,8 @@ lap has been proven by hand.
 
 ## Open failures and gaps
 
-- **0001 is not merged.** Ship needs the owner's merge approval; deploy approval is separate
-  and neither is granted. `main` is still at `3902603`.
+- **0001 is merged; 0002 is not started.** Deploy approval was never requested and nothing is
+  deployed.
 - No harness, no `factory/` runner, no holdout, and no trigger. A lap has been run by hand,
   which is what dial 1 means, and it is not evidence that unattended operation is safe.
 - `gh` is not installed, so the file backend (`issues/`) is the state machine and there is no
@@ -54,11 +56,9 @@ lap has been proven by hand.
 
 ## Next task
 
-**Blocked on the owner's merge approval for 0001.**
-
-Then `issues/0002-walking-skeleton-journey.md` — run start, the evidence chain, and a
-published lead, with the spec-shaped wire contract. It carries the D-004 authorisation for one
-new migration (`0002_signals.py`).
+**`issues/0002-walking-skeleton-journey.md` is READY** from base `aa50b8d` and dispatched to
+builder-1 in `.worktrees/skeleton-0002`. It carries the D-004 authorisation for one new
+migration (`0002_signals.py`) and the spec-shaped wire contract.
 
 The skeleton is deliberately tiny: exact-mode campaign → run → one published lead with one
 evidence-backed reason, over REST, with Postgres and a health endpoint. It is **not** the MVP.

@@ -111,3 +111,15 @@ Ruling:
    rows, or resetting a schema is not, outside its own database.
 3. Worktrees do not isolate shared resources. A green check against a database another seat
    is mid-run in is not evidence.
+
+## D-006 — `.pi/**` is a protected path
+
+**Date:** 2026-09-25 · **Owner:** human (explicit) · **Status:** in force
+
+`.pi/settings.json` holds the compaction policy that decides when a seat summarises its own
+context. That makes it a judgement-adjacent file: a worker that can edit it can change the
+conditions its work is judged under. Added to `FACTORY_RULES.md` §5 as a protected path,
+covering `.pi/**`.
+
+Ordinary seat work in `.pi/` is now an auto-reject. Changing the compaction policy requires an
+owner-authorised change naming the file and the intent.

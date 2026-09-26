@@ -113,6 +113,8 @@ Rejected outright with no fix attempt; the PR closes and the issue escalates.
 **Secrets and auth:** `.env*`, `secrets/`, `credentials.*`, `src/s64_lead_engine/security/**`,
 `src/s64_lead_engine/persistence/migrations/**`
 **Judgement values:** the harness floor file, mutation set, holdout, and scorecards
+**Agent configuration:** `.pi/**` — the context and compaction policy the seats are judged
+under
 
 If solving an issue requires touching any of these, it is by definition out of scope for the
 factory and escalates to `factory:needs-human`.

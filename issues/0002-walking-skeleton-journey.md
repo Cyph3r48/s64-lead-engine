@@ -6,7 +6,7 @@ priority: high
 area: detection, signals, scoring
 filed-by: foreman
 opened: 2026-09-25
-base-sha: aa50b8d19df089336d24cefc90c001ae4bc9fab2
+base-sha: dae0a9de593e48403c2274b96ec2914c831f114e
 worktree: .worktrees/skeleton-0002
 branch: agent/skeleton-0002
 cap: 500 lines, 12 files

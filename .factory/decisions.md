@@ -141,3 +141,26 @@ Ruling, now written into `FACTORY_RULES.md` §2:
 3. The owner also authorised fixing the `uvicorn` module path in `AGENTS.md`, which named
    `s64_lead_engine.api.app:app`. The real module is `s64_lead_engine.app:app`; the package
    split in the spec is the target, not what exists yet.
+
+## D-008 — authorisation to rewrite the baseline migration as explicit DDL
+
+**Date:** 2026-09-25 · **Owner:** human (explicit) · **Status:** in force
+
+Finding F-1: `downgrade 0001` followed by a fresh-process `downgrade base` fails with
+`DependentObjectsStillExist`, because `0001_initial.py` delegates to `Base.metadata.create_all`
+and `drop_all` instead of declaring its own tables. Its `drop_all` therefore uses whatever the
+current models say, so the baseline's behaviour changes as models change.
+
+`src/s64_lead_engine/persistence/migrations/**` is a protected path and migrations are on the
+irreversible list. The owner authorises issue 0003 to rewrite
+`src/s64_lead_engine/migrations/versions/0001_initial.py` as explicit `op.create_table` and
+`op.drop_table` DDL for its nine tables, their indexes, foreign keys, and the
+`ck_observation_absent_requires_coverage` check constraint.
+
+Bounds. The resulting schema must be byte-identical to what the baseline produces today, proven
+by a before/after `pg_dump --schema-only` diff. No new migration, no change to
+`0002_signals.py`, no column, constraint, or index added, removed, or renamed. Authorisation to
+rewrite this one file does not extend to any later edit of it, and does not authorise any other
+migration change.
+
+**Blocked on this:** issue 0003.

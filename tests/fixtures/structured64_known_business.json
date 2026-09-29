@@ -1,0 +1,20 @@
+{
+  "business": {
+    "legal_or_display_name": "Peak Plumbing", "registrable_domain": "peakplumbing.example",
+    "phone_e164": "+17195550100", "website": "https://peakplumbing.example/"
+  },
+  "pages": [
+    {
+      "url": "https://peakplumbing.example/", "retrieved_at": "2026-09-25T00:00:00Z", "http_status": 200,
+      "content_type": "text/html", "fetch_method": "recorded_crawl",
+      "content_hash": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+    }
+  ],
+  "observations": [
+    {
+      "field": "site.chat_widget", "state": "ABSENT", "value": false,
+      "source_url": "https://peakplumbing.example/", "coverage": {"pages_required": 1, "pages_fetched": 1},
+      "method": {"kind": "detector", "name": "chat_vendor_detector", "version": "1.0.0"}
+    }
+  ]
+}

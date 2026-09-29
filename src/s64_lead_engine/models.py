@@ -1,4 +1,4 @@
-"""SQLAlchemy models: the frozen 0001 schema. Tenant scoping lives in every query."""
+"""SQLAlchemy models: the 0001+0002 schema. Tenant scoping lives in every query."""
 
 import uuid
 from datetime import datetime
@@ -115,19 +115,38 @@ class Lead(Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class LeadReason(Base):
-    __tablename__ = "lead_reason"
+class Signal(Base):
+    __tablename__ = "signal"
 
     id: Mapped[Uuid]
     tenant_id: Mapped[TenantId]
     lead_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("lead.id"), nullable=False, index=True)
     code: Mapped[str]
-    points: Mapped[int]
+    role: Mapped[str]
+    state: Mapped[str]
+    value: Mapped[dict | bool | None] = mapped_column(JSONB)
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    rule_version: Mapped[str]
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[Created]
 
 
-class LeadReasonEvidence(Base):
-    __tablename__ = "lead_reason_evidence"
+class SignalEvidence(Base):
+    __tablename__ = "signal_evidence"
 
-    reason_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("lead_reason.id"), primary_key=True)
+    signal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("signal.id"), primary_key=True)
     observation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("observation.id"), primary_key=True)
+
+
+class ScoreBreakdown(Base):
+    __tablename__ = "score_breakdown"
+
+    id: Mapped[Uuid]
+    tenant_id: Mapped[TenantId]
+    lead_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("lead.id"), nullable=False, index=True)
+    signal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("signal.id"), nullable=False)
+    category: Mapped[str]
+    reason: Mapped[str]
+    points: Mapped[int]
+    created_at: Mapped[Created]

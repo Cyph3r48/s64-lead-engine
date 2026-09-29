@@ -123,3 +123,21 @@ covering `.pi/**`.
 
 Ordinary seat work in `.pi/` is now an auto-reject. Changing the compaction policy requires an
 owner-authorised change naming the file and the intent.
+
+## D-007 — generated files do not count toward the PR cap
+
+**Date:** 2026-09-25 · **Owner:** human (explicit) · **Status:** in force
+
+Ticket 0002 landed at 1132 total changed lines: 583 of them are `uv.lock`, a machine-generated
+lockfile nobody reviews line by line. The cap's own stated purpose is to stop an unreviewable
+diff, so counting generated output against it was the rule misfiring.
+
+Ruling, now written into `FACTORY_RULES.md` §2:
+
+1. Lockfiles and machine-generated artifacts do not count toward the 500-line cap or the
+   12-file cap. They are still committed.
+2. Ticket 0002's 549 reviewable lines were approved as a one-time overage by the owner. The
+   cap returns to 500 reviewable lines for every later ticket.
+3. The owner also authorised fixing the `uvicorn` module path in `AGENTS.md`, which named
+   `s64_lead_engine.api.app:app`. The real module is `s64_lead_engine.app:app`; the package
+   split in the spec is the target, not what exists yet.

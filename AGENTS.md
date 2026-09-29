@@ -98,7 +98,7 @@ inside a reviewed diff.
 uv sync                      # install/refresh the environment
 uv run ruff check .          # lint (Gate 1)
 uv run pytest -q             # tests (Gate 1; empty is not pass)
-uv run uvicorn s64_lead_engine.api.app:app --port 8000   # run the API
+uv run uvicorn s64_lead_engine.app:app --port 8000   # run the API
 curl -s localhost:8000/health                            # APP_STARTED check
 docker compose up -d postgres                            # local database
 python3 harness/e2e.py --quick                           # E2E (Gate 3, once harness exists)

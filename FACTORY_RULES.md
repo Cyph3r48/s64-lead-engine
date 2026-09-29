@@ -59,6 +59,11 @@ production broken, data loss, tenant isolation breach, or a live security issue.
 fixes; touch only files causally related to the issue; leave the same checks green as
 before it.
 
+**Generated files do not count toward either cap.** Lockfiles (`uv.lock`,
+`package-lock.json`, `poetry.lock`) and machine-generated artifacts are not reviewable line
+by line, and the cap exists to keep a diff reviewable. They are still committed. A ticket
+that needs more than 500 reviewable lines is split.
+
 ## 3. Quality gates for auto-merge
 
 The gate merges only when **every** gate is true. Gates marked **[CODE]** are enforced by a

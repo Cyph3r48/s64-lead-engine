@@ -1,12 +1,14 @@
 ---
 id: 0003
 title: Rewrite the baseline migration as explicit DDL so every revision stands alone
-state: needs-human
+state: accepted
 priority: medium
 area: persistence
 filed-by: foreman
 opened: 2026-09-25
-requires: owner authorisation — protected path and the irreversible list
+base-sha: 20e01c095fb875e3b7f78b3d168de8aa71174df4
+worktree: .worktrees/issue-0003
+branch: agent/issue-0003
 cap: 500 lines, 12 files
 ---
 
@@ -64,9 +66,8 @@ Then prove all three downgrade paths: `0002 → 0001 → base` in separate proce
 
 ## Stop conditions
 
-- **This issue cannot start without the owner's explicit authorisation.** The baseline
-  migration is a protected path and migrations are on the irreversible list. The Foreman may
-  not authorise it alone.
+- The owner's authorisation is recorded as **D-008**. It covers rewriting
+  `0001_initial.py` as explicit DDL, and nothing else.
 - If the rewrite would change any column, constraint, or index, stop: that is a schema change
   and a different decision.
 - If `alembic check` reports drift after the rewrite, stop and report rather than adjusting

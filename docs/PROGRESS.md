@@ -66,7 +66,8 @@ lap has been proven by hand.
 **Awaiting the owner merge approval for ticket 0002.** Then the harness (component 5), which the skeleton now makes possible: the Tester and Reviewer both drove the journey by hand, and the harness is that journey asserted and repeatable.
 
 Ticket 0003 stays parked at `needs-human` until the owner authorises the migration rewrite.
-The skeleton is deliberately tiny: exact-mode campaign → run → one published lead with one
+
+What is left of the skeleton is deliberately tiny: exact-mode campaign → run → one published lead with one
 evidence-backed reason, over REST, with Postgres and a health endpoint. It is **not** the MVP.
 Guided mode, MCP, exports, dispositions, review intelligence, Jev, Playwright, ScrapeGraphAI,
 discovery sources, the MCA pack, and any UI are issues — the factory building them is the

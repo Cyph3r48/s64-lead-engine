@@ -31,6 +31,9 @@ lap has been proven by hand.
 | Ticket 0002 — build | `c0094e6` on `agent/skeleton-0002`: run start, signal derivation, published lead, evidence-graph endpoint, `0002_signals.py`, 9 tests |
 | Ticket 0002 — Tester | **PASS.** 7 checks, 6 probes, destructive verification in throwaway databases. `.factory/runs/0002-tester.md` |
 | Ticket 0002 — Reviewer | **PASS.** 8/8 files, 100% coverage, 0 skipped, 0 blocking, 6 LOW findings with reasons. `.factory/runs/0002-review.md` |
+| Ticket 0002 — merge | Owner approved; squash-merged to `main` as `2022fa2`. Worktree and branch closed |
+| Validation harness | Built on `agent/harness`: the ladder, the E2E journey (18 assertions), the holdout (21 assertions over 6 scenarios), a 7-defect mutation set, and the ratchet |
+| **Ticket 0004 filed** | The holdout found a **live product defect**: a qualified candidate that fires no signal still publishes a lead with score 0 and an empty breakdown. Violates `docs/SPEC.md` acceptance criteria and MISSION invariant 2 |
 
 ## Owner decisions in force
 
@@ -46,6 +49,11 @@ lap has been proven by hand.
 ## Open failures and gaps
 
 - **0002 is not merged.** Ship needs the owner's merge approval. Nothing is deployed.
+- **`issues/0004-lead-without-reasons.md` is a high-priority product defect.** The harness
+  found it before the harness itself was green. The holdout is correctly red until it is fixed,
+  so the harness cannot be merged first.
+- The harness gate depends on the shared Postgres container being up. `systemctl --user start
+  podman.socket` is required after a reboot, then `docker compose up -d postgres` from the repo root.
 - `issues/0003-migration-baseline-explicit-ddl.md` is open at `needs-human`: the baseline
   migration's `create_all`/`drop_all` shortcut makes a split downgrade wedge (finding F-1).
   Fixing it edits a protected path on the irreversible list, so it needs the owner's

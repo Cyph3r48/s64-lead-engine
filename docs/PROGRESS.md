@@ -6,9 +6,10 @@ credentials, or host details.
 
 ## Current position
 
-**Phase 0 (bootstrap). Ticket 0001 is merged into `main` at `6c07571`. Ticket 0002 is in
-progress.** The guidance layer exists, the app runs, and one campaign can be created and read
-back over REST against real Postgres. The shared dev database is the container
+**Phase 0 (bootstrap). Ticket 0001 is merged. Ticket 0002 is built, tested, and reviewed,
+awaiting the owner's merge approval.** The guidance layer exists, the app runs, and the full
+journey works: campaign → run → published lead whose score lines resolve through signals to
+observations, artifacts, and source URLs. The shared dev database is the container
 `s64leadengine-postgres-1` on host port 5434, started from the repository root.
 
 Dial: target 3, **operating 1**, ship human. The trigger is not armed and will not be until a
@@ -27,6 +28,9 @@ lap has been proven by hand.
 | Ticket 0001 — Tester (round 2) | **PASS.** Verdict and raw evidence in `.factory/runs/0001-tester.md` |
 | Ticket 0001 — Reviewer | **PASS.** 12/12 files, 100% coverage, 0 skipped, 0 unresolved, proof bound to `fea8eb3`. `.factory/runs/0001-review.md` |
 | Ticket 0001 — merge | Owner approved; squash-merged to `main` as `6c07571`. Worktree and branch closed |
+| Ticket 0002 — build | `c0094e6` on `agent/skeleton-0002`: run start, signal derivation, published lead, evidence-graph endpoint, `0002_signals.py`, 9 tests |
+| Ticket 0002 — Tester | **PASS.** 7 checks, 6 probes, destructive verification in throwaway databases. `.factory/runs/0002-tester.md` |
+| Ticket 0002 — Reviewer | **PASS.** 8/8 files, 100% coverage, 0 skipped, 0 blocking, 6 LOW findings with reasons. `.factory/runs/0002-review.md` |
 
 ## Owner decisions in force
 
@@ -41,8 +45,11 @@ lap has been proven by hand.
 
 ## Open failures and gaps
 
-- **0001 is merged; 0002 is not started.** Deploy approval was never requested and nothing is
-  deployed.
+- **0002 is not merged.** Ship needs the owner's merge approval. Nothing is deployed.
+- `issues/0003-migration-baseline-explicit-ddl.md` is open at `needs-human`: the baseline
+  migration's `create_all`/`drop_all` shortcut makes a split downgrade wedge (finding F-1).
+  Fixing it edits a protected path on the irreversible list, so it needs the owner's
+  authorisation before it can start.
 - No harness, no `factory/` runner, no holdout, and no trigger. A lap has been run by hand,
   which is what dial 1 means, and it is not evidence that unattended operation is safe.
 - `gh` is not installed, so the file backend (`issues/`) is the state machine and there is no
@@ -56,10 +63,9 @@ lap has been proven by hand.
 
 ## Next task
 
-**`issues/0002-walking-skeleton-journey.md` is READY** from base `aa50b8d` and dispatched to
-builder-1 in `.worktrees/skeleton-0002`. It carries the D-004 authorisation for one new
-migration (`0002_signals.py`) and the spec-shaped wire contract.
+**Awaiting the owner merge approval for ticket 0002.** Then the harness (component 5), which the skeleton now makes possible: the Tester and Reviewer both drove the journey by hand, and the harness is that journey asserted and repeatable.
 
+Ticket 0003 stays parked at `needs-human` until the owner authorises the migration rewrite.
 The skeleton is deliberately tiny: exact-mode campaign → run → one published lead with one
 evidence-backed reason, over REST, with Postgres and a health endpoint. It is **not** the MVP.
 Guided mode, MCP, exports, dispositions, review intelligence, Jev, Playwright, ScrapeGraphAI,

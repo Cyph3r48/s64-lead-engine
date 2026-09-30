@@ -164,3 +164,25 @@ rewrite this one file does not extend to any later edit of it, and does not auth
 migration change.
 
 **Blocked on this:** issue 0003.
+
+## D-009 — governance documents named correctly, and the signal.state divergence accepted
+
+**Date:** 2026-09-25 · **Foreman ruling; the protected-path naming is a correction of the Foreman's own error** · **Status:** in force
+
+1. `FACTORY_RULES.md` §5 protected `docs/TASK-*-ACCEPTANCE.md`, which does not exist. The
+   acceptance table was written as `docs/ACCEPTANCE.md`, and `docs/WORK-PACKS.md` and
+   `factory/roles/**` were added with it. §5 now names the real files. The Foreman wrote the
+   wrong name; no worker was affected.
+
+2. **`signal.state` width accepted as recorded debt.** `0002_signals.py` declares
+   `sa.String(length=16)` while the `Signal.state` model column is unbounded. That line was dead
+   code on a fresh database until 0003 rewrote the baseline as explicit DDL, at which point it
+   started applying. Every value the column can hold is at most 11 characters, so nothing is at
+   risk today, and `alembic check` does not compare `VARCHAR` lengths so the drift gate does not
+   see it either. Not worth an authorisation on a one-line migration edit; it gets fixed when
+   `0002_signals.py` is next edited for a real reason.
+
+3. Recorded for the record: the ruff rule set was unpinned and the repository inherited the
+   installed version's defaults. Ruff 0.16 expanded them to roughly 400 rules and the lint rung
+   went red on 30 issues unrelated to any ticket. `pyproject.toml` now pins `select` and
+   `ignore`, with the excluded families and the reason written next to them.

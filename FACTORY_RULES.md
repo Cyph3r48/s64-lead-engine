@@ -110,7 +110,8 @@ fix attempts, then escalate to the owner.
 Rejected outright with no fix attempt; the PR closes and the issue escalates.
 
 **Governance:** `MISSION.md`, `FACTORY_RULES.md`, `AGENTS.md`, `docs/SPEC.md`,
-`docs/TASK-*-ACCEPTANCE.md`, `docs/ORCHESTRATOR-HANDOFF.md`, `docs/PROGRESS.md`
+`docs/ACCEPTANCE.md`, `docs/ORCHESTRATOR-HANDOFF.md`, `docs/WORK-PACKS.md`, `docs/PROGRESS.md`,
+`factory/roles/**`
 **Factory machinery:** `factory/**`, `.factory/locks/**`, `.factory/holdout/**`
 **CI and repo config:** `.github/**`, `.gitignore`, `.gitattributes`
 **Infrastructure:** `Dockerfile*`, `docker-compose*.yml`, `deploy/**`, `infra/**`,

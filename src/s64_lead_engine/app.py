@@ -175,7 +175,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session.flush()  # created_at defaults must materialize: signals stamp observed_at from them
         result = domain.evaluate(recorded, lead_pack.PACK)
         lead = None
-        if result.qualified:
+        # Qualification decides whether to look closer; a published lead needs a fired reason.
+        if result.qualified and result.signals:
             lead = Lead(
                 id=uuid.uuid4(), tenant_id=run.tenant_id, run_id=run.id, business_id=business.id, score=result.score,
                 scorecard_version=lead_pack.SCORECARD_VERSION, published_at=datetime.now(UTC))

@@ -32,7 +32,8 @@ def auth(token: str) -> dict[str, str]:
 @pytest.fixture(scope="module", autouse=True)
 def app_client():
     tokens = {hashlib.sha256(t.encode()).hexdigest(): tid for t, tid in ((TOKEN_A, TENANT_A), (TOKEN_B, TENANT_B))}
-    os.environ.update({"S64_TENANT_TOKENS": json.dumps(tokens), "DATABASE_URL": "postgresql+psycopg://s64:s64@localhost:5434/s64"})
+    dsn = os.environ.get("S64_TEST_DATABASE_URL", "postgresql+psycopg://s64:s64@localhost:5434/s64")
+    os.environ.update({"S64_TENANT_TOKENS": json.dumps(tokens), "DATABASE_URL": dsn})
     app = create_app(Settings(_env_file=None))
     with Session(app.state.engine) as session:
         for tid, name in ((TENANT_A, "Tenant A"), (TENANT_B, "Tenant B")):

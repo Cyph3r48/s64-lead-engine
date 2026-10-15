@@ -14,12 +14,13 @@ from sqlalchemy.orm import Session
 from s64_lead_engine import lead_pack
 from s64_lead_engine.app import create_app
 from s64_lead_engine.domain import ObservationState
-from s64_lead_engine.models import Lead, Observation, ScoreBreakdown
+from s64_lead_engine.models import Artifact, Lead, Observation, ScoreBreakdown, Signal
 from s64_lead_engine.settings import Settings
 
 TOKEN_A = "s64-journey-token"
 TENANT_A = str(uuid.uuid4())
-DSN = "postgresql+psycopg://s64:s64@localhost:5434/s64_0002"
+# Default is the shared fixture database; S64_TEST_DATABASE_URL points a run at its own.
+DSN = os.environ.get("S64_TEST_DATABASE_URL", "postgresql+psycopg://s64:s64@localhost:5434/s64_0002")
 AUTH = {"Authorization": f"Bearer {TOKEN_A}"}
 CAMPAIGN = {"mode": "exact", "business": {"what": "plumbing repair", "where": "Colorado Springs, CO"},
             "primary_qualifier": "verified_business_website"}
@@ -100,6 +101,35 @@ def test_blocked_crawl_is_unknown_and_publishes_nothing(app_client):
         observation = session.scalar(select(Observation).where(Observation.run_id == run_id))
         assert (observation.state, observation.coverage) == (ObservationState.UNKNOWN, {"pages_required": 1, "pages_fetched": 0})
     assert run["counts"] == {"candidates": 1, "qualified": 0, "leads_published": 0}
+
+
+def test_qualified_without_a_fired_signal_publishes_nothing(app_client):
+    """Qualification says "look closer", not "there is something to say".
+
+    ABSENT chat with pages_required=3 and pages_fetched=1 is an incomplete detector scope, so
+    the pack correctly fires no signal. The run keeps the qualifier's own result and publishes
+    no lead, no signal, and no breakdown line.
+    """
+    campaign = app_client.post("/v1/campaigns", json=CAMPAIGN, headers=AUTH).json()
+    recorded = json.loads(lead_pack.RECORDED_INPUT.read_text())
+    recorded["observations"][0]["state"] = "ABSENT"
+    recorded["observations"][0]["coverage"] = {"pages_required": 3, "pages_fetched": 1}
+    run = run_to_end(app_client, campaign["campaign_id"], recorded)
+    run_id = uuid.UUID(run["run_id"])
+    with Session(app_client.app.state.engine) as session:
+        run_leads = select(Lead.id).where(Lead.run_id == run_id)
+        assert session.scalar(select(func.count()).select_from(Lead).where(Lead.run_id == run_id)) == 0
+        assert session.scalar(select(func.count()).select_from(Signal)
+                              .where(Signal.lead_id.in_(run_leads))) == 0
+        assert session.scalar(select(func.count()).select_from(ScoreBreakdown)
+                              .where(ScoreBreakdown.lead_id.in_(run_leads))) == 0
+        # the incomplete-coverage observation and its artifact are still captured
+        observation = session.scalar(select(Observation).where(Observation.run_id == run_id))
+        assert (observation.state, observation.coverage) == (
+            ObservationState.ABSENT, {"pages_required": 3, "pages_fetched": 1})
+        artifacts = session.scalar(select(func.count()).select_from(Artifact).where(Artifact.run_id == run_id))
+        assert artifacts == 1
+    assert run["counts"] == {"candidates": 1, "qualified": 1, "leads_published": 0}
 
 
 def test_same_fixture_twice_produces_identical_score(app_client):

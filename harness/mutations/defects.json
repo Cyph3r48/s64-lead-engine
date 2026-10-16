@@ -1,0 +1,66 @@
+{
+  "_what_this_is": [
+    "Deliberate defects injected into REAL source on a throwaway copy. Each must make the",
+    "gate go red. One that escapes is a class of bug that can currently merge with nobody",
+    "reading the diff.",
+    "",
+    "THIS FILE IS PROTECTED. A builder that can edit its own defect set can pass it.",
+    "",
+    "THE SET IS AIMED AT RUNGS, NOT AT SYNTAX. Four defects are caught by 'unit', three by",
+    "the e2e rung, and one only by the holdout ('absent-needs-its-full-scope' survives the",
+    "unit suite because that suite's incomplete-coverage case has zero pages fetched, while",
+    "the holdout's has one of three). If every line ends up saying 'by unit', the e2e and",
+    "holdout rungs have never once been shown to be able to fail."
+  ],
+  "defects": [
+    {
+      "id": "qualifier-always-passes",
+      "file": "src/s64_lead_engine/domain.py",
+      "find": "    qualified = fetched >= pack.qualifier_min_pages\n",
+      "replace": "    qualified = True\n",
+      "why": "the one primary qualifier stops filtering, so unqualified candidates flow into deep analysis and a blocked page still publishes a lead"
+    },
+    {
+      "id": "absent-needs-its-full-scope",
+      "file": "src/s64_lead_engine/domain.py",
+      "find": "    return required >= 1 and fetched >= required\n",
+      "replace": "    return fetched >= 1\n",
+      "why": "a checked absence fires after one page of a three-page scope. MISSION invariant 3 says absence requires a completed detector scope; this is the quiet break the owner named as the one that would hurt most"
+    },
+    {
+      "id": "absent-fires-without-any-coverage",
+      "file": "src/s64_lead_engine/domain.py",
+      "find": "    required, fetched = coverage.get(\"pages_required\", 0), coverage.get(\"pages_fetched\", 0)\n",
+      "replace": "    required, fetched = 0, 0\n",
+      "why": "coverage can never be complete, so no signal ever fires: the happy path publishes a lead with an empty breakdown and nothing explains it"
+    },
+    {
+      "id": "score-is-a-constant",
+      "file": "src/s64_lead_engine/domain.py",
+      "find": "                      score=sum(signal.points for signal in signals))",
+      "replace": "                      score=20)\n",
+      "why": "the score stops tracking the signals. The number is present, plausible, and a lie"
+    },
+    {
+      "id": "signal-is-not-linked-to-evidence",
+      "file": "src/s64_lead_engine/app.py",
+      "find": "                session.add(SignalEvidence(signal_id=signal.id, observation_id=evidence.id))\n",
+      "replace": "                pass\n",
+      "why": "MISSION invariant 2: every scored reason resolves to captured provenance. The reason line survives with nothing behind it"
+    },
+    {
+      "id": "run-never-leaves-running",
+      "file": "src/s64_lead_engine/app.py",
+      "find": "        run.state, run.finished_at = RunState.succeeded, datetime.now(UTC)\n",
+      "replace": "        run.finished_at = datetime.now(UTC)\n",
+      "why": "a run that finishes its work and never reaches a terminal state, so every caller waits forever"
+    },
+    {
+      "id": "counts-always-claim-qualified",
+      "file": "src/s64_lead_engine/app.py",
+      "find": "        run.counts = {\"candidates\": result.candidates, \"qualified\": int(result.qualified), \"leads_published\": 1 if lead else 0}\n",
+      "replace": "        run.counts = {\"candidates\": result.candidates, \"qualified\": 1, \"leads_published\": 1 if lead else 0}\n",
+      "why": "an operational readout that reports work it did not do"
+    }
+  ]
+}

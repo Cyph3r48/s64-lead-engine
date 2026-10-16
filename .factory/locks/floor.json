@@ -1,0 +1,15 @@
+{
+  "_what_this_is": "THE RATCHET. PROTECTED: only a human commit moves these numbers. The gate asserts observed >= floor, and a second check asserts floor(head) >= floor(base), so 'delete the assertion and lower the number in the same commit' is not available.",
+
+  "_both_halves_are_needed": "Without the first, coverage can silently fall. Without the second, a builder deletes an assertion and edits the floor to match.",
+
+  "_the_failure_mode_to_watch": "SLACK. The gap between observed and floor is exactly how many assertions can be deleted with the gate still green, and it GROWS as the harness improves because raising the floor is a protected edit the factory cannot make. Do not print slack as a note and carry on: either fail the gate when observed != floor, or let any slack pin the autonomy dial where it is. These numbers are set to the observed counts so the slack is zero; raise them on the same human commit that adds assertions.",
+
+  "_status": "ci.py does not read this file. The runner's gate.sh enforces it once the runner is copied in (build order: harness, then runner). Until then these are the recorded counts, not an enforced floor.",
+
+  "e2e_steps_asserted": 18,
+  "holdout_assertions": 21,
+  "unit_tests": 9,
+
+  "_raise_these": "On the same human commit that adds the assertions. If you find yourself lowering one, the question is what stopped being true."
+}

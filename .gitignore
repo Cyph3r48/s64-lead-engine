@@ -6,7 +6,8 @@
 secrets/
 # runtime
 .factory/runs/
-.factory/locks/
+.factory/locks/*
+!.factory/locks/floor.json
 .artifacts/
 __pycache__/
 *.pyc

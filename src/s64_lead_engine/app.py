@@ -1,7 +1,6 @@
 """FastAPI app: health, tenant auth, campaigns, synchronous runs, and leads with resolvable evidence."""
 
 import hashlib
-import json
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -27,6 +26,11 @@ from s64_lead_engine.models import (
     ScoreBreakdown,
     Signal,
     SignalEvidence,
+)
+from s64_lead_engine.recorded_input import (
+    RecordedInputInvalid,
+    load_recorded_fixture,
+    validate_recorded_input,
 )
 from s64_lead_engine.settings import Settings
 
@@ -144,10 +148,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def iso_z(value: datetime) -> str:
         return value.isoformat().replace("+00:00", "Z")
 
-    def execute_run(run: Run, recorded: dict | None, session: Session) -> None:
+    def execute_run(run: Run, recorded: dict, session: Session) -> None:
         # ponytail: execution is in process and synchronous; a durable leased worker
         # with failure handling replaces this in the orchestration ticket.
-        recorded = recorded or json.loads(lead_pack.RECORDED_INPUT.read_text())
         run.state, run.started_at = RunState.running, datetime.now(UTC)
         session.commit()
         spec = recorded["business"]
@@ -206,11 +209,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         campaign = session.scalar(select(Campaign).where(Campaign.id == campaign_id, Campaign.tenant_id == tenant_id))
         if campaign is None:
             raise ApiError(404, "not_found", "campaign not found")
+        # Validated before any row exists: a malformed payload must not leave a run behind.
+        # No body, an empty RunStart and `input: null` mean the built-in fixture; an explicitly
+        # empty object is client input and is invalid, never a default fallback.
+        if run_in is None or run_in.input is None:
+            recorded = load_recorded_fixture(lead_pack.RECORDED_INPUT)
+        else:
+            try:
+                recorded = validate_recorded_input(run_in.input)
+            except RecordedInputInvalid as invalid:
+                raise RequestValidationError(invalid.errors) from None
         run = Run(tenant_id=tenant_id, campaign_id=campaign.id, state=RunState.queued)
         session.add(run)
         session.commit()  # the 202 body carries the creation-time state; execution is synchronous below
         started = {"run_id": str(run.id), "state": RunState.queued, "campaign_id": str(campaign.id)}
-        execute_run(run, run_in.input if run_in else None, session)
+        execute_run(run, recorded, session)
         return started
 
     @app.get("/v1/runs/{run_id}")

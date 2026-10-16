@@ -10,7 +10,8 @@ are integration points. Agents edit only their assigned task worktree.
 | --- | --- | --- | --- |
 | S64 organization | `.worktrees/integration-plan-1016` / `plan/integration-plan-1016` | main `1ab2851` | Foreman |
 | S64 E2-02 | `.worktrees/run-failure-1016` / `agent/run-failure-1016` | candidate `0f7465c` | Builder frozen; independent verification |
-| Growth G00 baseline audit | `.worktrees/g00-baseline-audit-1016` / `plan/g00-baseline-audit-1016` | local main `3d8e717` | Unassigned, read-only inventory |
+| Growth G00 baseline audit | `.worktrees/g00-baseline-audit-1016` / `plan/g00-baseline-audit-1016` | local main `3d8e717` | Inventory complete; validation child pending |
+| Growth G01 contract draft | `.worktrees/g01-contact-contract-1016` / `plan/g01-contact-contract-1016` | local main `3d8e717` | Ready for a scoped documentation assignment |
 
 Paths are relative to the corresponding repository. Historical worktrees stay in place;
 do not delete, rename, rebase or reuse another seat's worktree. Future worktrees are

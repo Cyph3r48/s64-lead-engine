@@ -13,8 +13,9 @@ Every S64 child stays within 500 changed lines/12 files; split again if needed.
 | ORG-01 product/task/worktree setup | Building | Foreman; this branch's README, docs and task catalog only |
 | E0/E1 and E2-01 | Merged | Main `1ab2851`; existing 147-test proof and owner approvals retained |
 | E2-02 failure/rollback | Needs owner merge | Existing S64 Builder frozen at `0f7465c`; Tester/Reviewer PASS, 155/18/21/7; no second S64 writer |
-| G00 Growth baseline | Ready, read-only | Unassigned; prepared Growth worktree, local base `3d8e717` |
-| E3 and G01 onward | Planned | Unassigned; reserve files and satisfy predecessors before dispatch |
+| G00 Growth baseline | Inventory complete; validation planned | Scout report saved; prepared audit worktree preserves local base `3d8e717` |
+| G01 contract draft | Ready, documentation only | Unassigned; prepared Growth worktree; merge waits for accepted G00 baseline |
+| E3 and remaining children | Planned | Unassigned; reserve files and satisfy predecessors before dispatch |
 
 All remaining cards are planned unless explicitly marked ready. E12 rolls up the Growth
 adapter children rather than authorizing duplicate work. No agent may self-assign a whole
@@ -121,16 +122,16 @@ Gate: active-promotion, auth/retention/infrastructure/deployment approvals remai
 ## Growth prerequisite and integration cards
 
 ### G00: Reconcile the Growth baseline
-Repo: Growth. State: ready, read-only. Worktree: `.worktrees/g00-baseline-audit-1016`, local base `3d8e717`, owner unassigned.
-Scope: inspect four `origin/main..main` commits and existing tests/docs; no source change, reset, provider or DB call.
+Repo: Growth. State: planned remaining children; G00-01 inventory complete. Worktree: `.worktrees/g00-baseline-audit-1016`, local base `3d8e717` preserved.
+Children: G00-01 read-only four-commit inventory, complete; G00-02 isolated baseline validation/credential scan; G00-03 proposed private fast-forward reconciliation. Preserve all four commits.
 Accept: inventory local-only changes, known defects, test obligations and proposed exact remote reconciliation without losing work.
 Gate: freeze the accepted Growth base before implementation PRs; private visibility/history scan before any new publication.
 
 ### G01: Contact/agreement contract
-Repo: Growth. Depends: G00. Scope: `docs/BUILD_SPEC.md`, `docs/BUILD_PLAN.md`, `docs/PROGRESS.md`, new `docs/contracts/audit-eligibility-v1.md`.
+Repo: Growth. State: ready for a documentation draft after completed G00-01 inventory. Scope: `docs/BUILD_SPEC.md`, `docs/BUILD_PLAN.md`, `docs/PROGRESS.md`, new `docs/contracts/audit-eligibility-v1.md`.
 Accept: contact and affirmative audit agreement have actor/source/time, withdrawal/reapproach semantics; lifecycle stage alone is insufficient.
 Split: reuse activities if sufficient; freeze any required schema proposal before G02. No runtime behavior changes in this child.
-Gate: reconcile contradictory existing docs/tests; no invented agreement inferred from an outbound stage.
+Gate: reconcile contradictory docs/tests; no inferred agreement from stage. Merge waits for accepted G00 baseline; this draft cannot authorize runtime or baseline publication.
 
 ### G02: Core audit eligibility
 Repo: Growth. Depends: G01. Candidate paths: new `services/contact.ts`, `services/index.ts`, `agents/audit.ts`, `services/approvals.ts`, focused guardrail tests.
@@ -158,12 +159,12 @@ Gate: concrete security-sensitive transport proposal; no real website requests.
 
 ### G05b: Credential-safe failures
 Repo: Growth. Depends: G05a. Candidate paths: new `lib/diagnostics.ts`, activities/jobs/Anthropic/audit/website checks/API, focused sentinel tests.
-Accept: useful error categories/correlation retained; no credential-bearing URLs, headers, raw provider bodies or arbitrary exception text escapes.
+Accept: useful error categories/correlation retained; no credential-bearing URLs, headers, raw provider bodies or arbitrary exception text escapes, including full DSNs in test preflight failures.
 Split: shared formatter then separate callers so each child fits the cap and reservations.
 Gate: do not bulk rewrite historical stored records; reserve central API/agent/test paths.
 
 ### G06: Offline fixture guarantee
-Repo: Growth. Depends: G00; serialize after G04/G05b where paths overlap. Candidate paths: Anthropic, video agent, voiceover script and focused tests.
+Repo: Growth. Depends: G00; serialize shared files. Children: G06-01 engine offline; G06-02 video offline; G06-03 preserve legacy import fixture origin in leads/discovery and focused tests.
 Accept: fixture mode calls no hosted LLM/TTS or real site even when credentials exist; test origin remains non-sendable through import.
 Split: root engine and separate video install get separate children/checks.
 Gate: explicit opt-in live smoke remains separate; no dependency hoisting or provider spend.

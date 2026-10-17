@@ -14,7 +14,7 @@ from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
-from s64_lead_engine import __version__, lead_pack
+from s64_lead_engine import __version__, campaigns, lead_pack
 from s64_lead_engine.domain import CampaignMode, PrimaryQualifier, RunState
 from s64_lead_engine.models import (
     Artifact,
@@ -115,17 +115,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "primary_qualifier": campaign.primary_qualifier, "mode": campaign.mode,
                 "state": campaign.state, "tenant_id": str(campaign.tenant_id)}
 
-    # ponytail: routes own persistence until the orchestration ticket extracts an application service.
     @app.post("/v1/campaigns", status_code=201)
     def create_campaign(
         spec_in: CampaignCreate, session: Annotated[Session, Depends(db)],
         tenant_id: Annotated[uuid.UUID, Depends(current_tenant)],
     ) -> dict:
-        campaign = Campaign(tenant_id=tenant_id, pack=lead_pack.PACK_ID, pack_version=lead_pack.PACK_VERSION,
-                            mode=spec_in.mode, primary_qualifier=spec_in.primary_qualifier,
-                            spec=spec_in.model_dump(mode="json"), state=RunState.ready)
-        session.add(campaign)
-        session.commit()
+        campaign = campaigns.create_campaign(session, tenant_id, spec_in.mode, spec_in.primary_qualifier,
+                                             spec_in.model_dump(mode="json"))
         return body(campaign)
 
     @app.get("/v1/campaigns/{campaign_id}")
@@ -133,7 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         campaign_id: uuid.UUID, session: Annotated[Session, Depends(db)],
         tenant_id: Annotated[uuid.UUID, Depends(current_tenant)],
     ) -> dict:
-        campaign = session.scalar(select(Campaign).where(Campaign.id == campaign_id, Campaign.tenant_id == tenant_id))
+        campaign = campaigns.find_campaign(session, campaign_id, tenant_id)
         if campaign is None:
             raise ApiError(404, "not_found", "campaign not found")
         return body(campaign)
@@ -150,7 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         campaign_id: uuid.UUID, session: Annotated[Session, Depends(db)],
         tenant_id: Annotated[uuid.UUID, Depends(current_tenant)], run_in: RunStart | None = None,
     ) -> dict:
-        campaign = session.scalar(select(Campaign).where(Campaign.id == campaign_id, Campaign.tenant_id == tenant_id))
+        campaign = campaigns.find_campaign(session, campaign_id, tenant_id)
         if campaign is None:
             raise ApiError(404, "not_found", "campaign not found")
         # Validated before any row exists: a malformed payload must not leave a run behind.

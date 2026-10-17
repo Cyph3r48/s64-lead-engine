@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, field_validator
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, select, text, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -222,8 +222,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         run = Run(tenant_id=tenant_id, campaign_id=campaign.id, state=RunState.queued)
         session.add(run)
         session.commit()  # the 202 body carries the creation-time state; execution is synchronous below
-        started = {"run_id": str(run.id), "state": RunState.queued, "campaign_id": str(campaign.id)}
-        execute_run(run, recorded, session)
+        run_id, owner_id = run.id, run.tenant_id
+        started = {"run_id": str(run_id), "state": RunState.queued, "campaign_id": str(campaign.id)}
+        try:
+            execute_run(run, recorded, session)
+        except Exception:
+            # Ordinary executor failure: drop its uncommitted output, then record the outcome on
+            # this tenant's run. Both ids are read before the failure, because a failed commit or
+            # a rollback expires the ORM instance and reading it then can raise instead. A failure
+            # to record the failure must not replace the original error the caller sees.
+            session.rollback()
+            try:
+                session.execute(update(Run).where(Run.id == run_id, Run.tenant_id == owner_id)
+                                .values(state=RunState.failed, finished_at=datetime.now(UTC))
+                                .execution_options(synchronize_session=False))
+                session.commit()
+            except Exception:
+                session.rollback()
+            raise
         return started
 
     @app.get("/v1/runs/{run_id}")

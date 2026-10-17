@@ -40,11 +40,14 @@ def execute_run(run: Run, recorded: dict, session: Session) -> None:
     rollback expires the ORM instance and reading it then can raise. A failure to record the
     failure is suppressed, so it cannot replace the error the caller sees.
     """
-    # ponytail: execution is in process and synchronous; a durable leased worker replaces this.
-    run.state, run.started_at = RunState.running, datetime.now(UTC)
-    session.commit()
+    # Both ids are read before the first commit: a failed commit or a rollback expires the ORM
+    # instance, and the failure row must still be addressable. The running commit is inside the
+    # envelope below, so a failure there is recorded like any other.
     run_id, owner_id = run.id, run.tenant_id
+    # ponytail: execution is in process and synchronous; a durable leased worker replaces this.
     try:
+        run.state, run.started_at = RunState.running, datetime.now(UTC)
+        session.commit()
         spec = recorded["business"]
         # explicit uuids: rows are inserted in one flush; client-side defaults would need per-step flushes
         business = Business(id=uuid.uuid4(), tenant_id=run.tenant_id, name=spec["legal_or_display_name"],

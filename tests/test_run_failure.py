@@ -10,6 +10,8 @@ import hashlib
 import json
 import os
 import uuid
+from datetime import datetime
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -224,6 +226,47 @@ def test_a_successful_run_still_publishes_its_evidence(client):
     lead = client.get(f"/v1/leads/{lead_id}", headers=AUTH)
     assert lead.status_code == 200 and lead.json()["score"] == 20
     assert client.get(f"/v1/leads/{lead_id}/evidence", headers=AUTH).status_code == 200
+
+
+class FailingFirstCommitSession:
+    """A Session whose first commit fails, as a rejected running update would."""
+
+    def __init__(self):
+        self.commits = 0
+        self.rollbacks = 0
+        self.statements: list = []
+
+    def commit(self):
+        self.commits += 1
+        if self.commits == 1:
+            raise RuntimeError("SENTINEL-first-commit-fault")
+
+    def rollback(self):
+        self.rollbacks += 1
+
+    def execute(self, statement):
+        self.statements.append(statement)
+
+
+def test_a_failing_running_commit_is_still_rolled_back_and_recorded_as_failed():
+    """The running commit sits inside the failure envelope: when it is the thing that fails, the
+    run must still reach failed instead of staying queued, and the caller still sees that error."""
+    session = FailingFirstCommitSession()
+    run = SimpleNamespace(id=uuid.uuid4(), tenant_id=uuid.uuid4(), state=RunState.queued,
+                          started_at=None, finished_at=None, counts=None)
+
+    with pytest.raises(RuntimeError, match="SENTINEL-first-commit-fault"):
+        execute_run(run, {"business": {"legal_or_display_name": "Peak Plumbing"}}, session)
+
+    assert run.state is RunState.running, "the running assignment happens before the commit"
+    assert session.commits == 2, "the failure row was never committed"
+    assert session.rollbacks == 1, "the failed transaction must be discarded before recording"
+    assert len(session.statements) == 1, "the failure update was never issued"
+    statement = session.statements[0]
+    assert str(statement).startswith("UPDATE run SET")
+    bound = set(statement.compile().params.values())
+    assert {run.id, run.tenant_id, RunState.failed} <= bound, "the update did not target this run"
+    assert any(isinstance(value, datetime) for value in bound), "finished_at was not set"
 
 
 def test_the_service_executes_a_committed_queued_run_directly(client):

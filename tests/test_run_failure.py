@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from s64_lead_engine import app as app_module
+from s64_lead_engine import lead_pack, run_execution
 from s64_lead_engine.app import create_app
 from s64_lead_engine.domain import Evaluation, RunState, SignalResult
 from s64_lead_engine.models import (
@@ -29,6 +29,8 @@ from s64_lead_engine.models import (
     Signal,
     SignalEvidence,
 )
+from s64_lead_engine.recorded_input import load_recorded_fixture
+from s64_lead_engine.run_execution import execute_run
 from s64_lead_engine.settings import Settings
 
 TOKEN = "s64-run-failure-token"
@@ -38,7 +40,7 @@ OTHER_TENANT = str(uuid.uuid4())
 # Default is the Builder-owned fixture database; the gate points S64_TEST_DATABASE_URL at its own.
 DSN = os.environ.get(
     "S64_TEST_DATABASE_URL",
-    "postgresql+psycopg://s64:s64@localhost:5434/s64_test_e202_builder_1016_unit",
+    "postgresql+psycopg://s64:s64@localhost:5434/s64_test_e301_builder_1016_unit",
 )
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 OTHER_AUTH = {"Authorization": f"Bearer {OTHER_TOKEN}"}
@@ -122,7 +124,7 @@ def partial_lead_evaluator(recorded, pack):
 
 
 def test_an_evaluation_fault_fails_the_run_and_rolls_back_output(client, monkeypatch):
-    monkeypatch.setattr(app_module.domain, "evaluate", raising_evaluator)
+    monkeypatch.setattr(run_execution.domain, "evaluate", raising_evaluator)
     before = rows(client)
 
     response = start(client)
@@ -132,7 +134,7 @@ def test_an_evaluation_fault_fails_the_run_and_rolls_back_output(client, monkeyp
 
 
 def test_a_failure_after_partial_lead_work_is_rolled_back(client, monkeypatch):
-    monkeypatch.setattr(app_module.domain, "evaluate", partial_lead_evaluator)
+    monkeypatch.setattr(run_execution.domain, "evaluate", partial_lead_evaluator)
     before = rows(client)
 
     assert_failed_without_output(client, start(client), before)
@@ -141,8 +143,8 @@ def test_a_failure_after_partial_lead_work_is_rolled_back(client, monkeypatch):
 def test_a_database_statement_failure_is_rolled_back_before_the_failure_is_recorded(client, monkeypatch):
     """The link row points at an observation that does not exist, so the statement fails and
     PostgreSQL aborts the transaction: recording the failure only works because of the rollback."""
-    real_evidence = app_module.SignalEvidence
-    monkeypatch.setattr(app_module, "SignalEvidence", lambda **fields: real_evidence(
+    real_evidence = run_execution.SignalEvidence
+    monkeypatch.setattr(run_execution, "SignalEvidence", lambda **fields: real_evidence(
         signal_id=fields["signal_id"], observation_id=uuid.uuid4()))
     before = rows(client)
 
@@ -153,12 +155,12 @@ def test_a_failure_to_record_the_failure_does_not_replace_the_original_error(cli
     """Persistence is not promised while the database is unusable, but the caller must still see
     the executor's own error, not the persistence one."""
     strict = TestClient(create_app(Settings(_env_file=None)), raise_server_exceptions=True)
-    monkeypatch.setattr(app_module.domain, "evaluate", raising_evaluator)
+    monkeypatch.setattr(run_execution.domain, "evaluate", raising_evaluator)
 
     def unavailable(*args, **kwargs):
         raise RuntimeError("SENTINEL-persistence-fault")
 
-    monkeypatch.setattr(app_module, "update", unavailable)
+    monkeypatch.setattr(run_execution, "update", unavailable)
 
     with pytest.raises(RuntimeError, match="SENTINEL-evaluation-fault"):
         start(strict)
@@ -169,7 +171,7 @@ def test_a_previous_successful_run_survives_a_later_failure(client, monkeypatch)
     kept = rows(client, published)
     assert kept["lead"] == 1 and kept["breakdown"] == 1
 
-    monkeypatch.setattr(app_module.domain, "evaluate", raising_evaluator)
+    monkeypatch.setattr(run_execution.domain, "evaluate", raising_evaluator)
     before = rows(client)
     assert_failed_without_output(client, start(client), before)
 
@@ -177,7 +179,7 @@ def test_a_previous_successful_run_survives_a_later_failure(client, monkeypatch)
 
 
 def test_the_failed_run_is_visible_to_its_tenant_and_404_to_another(client, monkeypatch):
-    monkeypatch.setattr(app_module.domain, "evaluate", raising_evaluator)
+    monkeypatch.setattr(run_execution.domain, "evaluate", raising_evaluator)
     run_id = assert_failed_without_output(client, start(client), rows(client))
 
     seen = client.get(f"/v1/runs/{run_id}", headers=AUTH)
@@ -222,3 +224,29 @@ def test_a_successful_run_still_publishes_its_evidence(client):
     lead = client.get(f"/v1/leads/{lead_id}", headers=AUTH)
     assert lead.status_code == 200 and lead.json()["score"] == 20
     assert client.get(f"/v1/leads/{lead_id}/evidence", headers=AUTH).status_code == 200
+
+
+def test_the_service_executes_a_committed_queued_run_directly(client):
+    """The extracted boundary: no HTTP execution request, a committed queued run handed to the
+    service, and its persisted terminal state plus complete evidence readable afterwards."""
+    campaign = client.post("/v1/campaigns", json=CAMPAIGN, headers=AUTH).json()
+    with Session(client.app.state.engine) as session:
+        run = Run(tenant_id=uuid.UUID(TENANT), campaign_id=uuid.UUID(campaign["campaign_id"]),
+                  state=RunState.queued)
+        session.add(run)
+        session.commit()
+        execute_run(run, load_recorded_fixture(lead_pack.RECORDED_INPUT), session)
+        run_id = str(run.id)
+
+    with Session(client.app.state.engine) as session:
+        stored = session.get(Run, uuid.UUID(run_id))
+        assert stored.state is RunState.succeeded and stored.finished_at is not None
+        assert stored.counts == {"candidates": 1, "qualified": 1, "leads_published": 1}
+
+    published = rows(client, run_id)
+    assert [published[name] for name in ("artifact", "observation", "lead", "signal", "link",
+                                        "breakdown")] == [1] * 6
+    with Session(client.app.state.engine) as session:
+        lead_id = session.scalar(select(Lead.id).where(Lead.run_id == uuid.UUID(run_id)))
+    assert client.get(f"/v1/leads/{lead_id}", headers=AUTH).json()["score"] == 20
+    assert client.get(f"/v1/leads/{lead_id}/evidence", headers=AUTH).json()["signals"]

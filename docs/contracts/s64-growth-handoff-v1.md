@@ -80,7 +80,8 @@ remain separate. Missing capture time, future/invalid evidence or an expired sna
 become usable because it was imported today. Clock tolerance and retention/expiry rules need
 their existing policy decisions; this draft sets no new durations or thresholds.
 
-Only publication-eligible snapshots use the ordinary published-lead path. Incomplete or
+Only publication-eligible snapshots with at least one supported opportunity reason use
+the ordinary published-lead path. A zero-reason snapshot is refused. Incomplete or
 conflicting records need an explicitly designed review path; they must not inherit a literal
 quality_status of approved or evidence_status of complete. Import must verify the promised
 evidence rather than trusting those labels.
@@ -150,7 +151,7 @@ machine-readable schema. One schema owner supplies hash-matched fixtures to both
 The draft can advance review without authorizing those protected or policy decisions.
 
 Required synthetic cases include unsupported version, wrong tenant/destination/purpose,
-shared-domain locations, changed contact details, ambiguous mapping, missing evidence,
+shared-domain locations, changed contact details, ambiguous mapping, missing evidence or reasons,
 unknown/partial/conflicting/stale/future input, suppression-only update, test-origin downgrade,
 duplicate and conflicting replay, revision rollback and interrupted receipt persistence.
 Prove zero writes/network on preflight refusal, exact retry behavior, unchanged contact/history,

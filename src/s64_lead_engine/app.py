@@ -14,18 +14,9 @@ from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
-from s64_lead_engine import __version__, campaigns, lead_pack
+from s64_lead_engine import __version__, campaigns, lead_pack, lead_reads
 from s64_lead_engine.domain import CampaignMode, PrimaryQualifier, RunState
-from s64_lead_engine.models import (
-    Artifact,
-    Campaign,
-    Lead,
-    Observation,
-    Run,
-    ScoreBreakdown,
-    Signal,
-    SignalEvidence,
-)
+from s64_lead_engine.models import Campaign, Run
 from s64_lead_engine.recorded_input import (
     RecordedInputInvalid,
     load_recorded_fixture,
@@ -178,21 +169,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise ApiError(404, "not_found", "run not found")
         return {"run_id": str(run.id), "state": run.state, "counts": run.counts}
 
-    def load_lead(lead_id: uuid.UUID, session: Session, tenant_id: uuid.UUID) -> Lead:
-        lead = session.scalar(select(Lead).where(Lead.id == lead_id, Lead.tenant_id == tenant_id))
-        if lead is None:
-            raise ApiError(404, "not_found", "lead not found")
-        return lead
-
     @app.get("/v1/leads/{lead_id}")
     def get_lead(
         lead_id: uuid.UUID, session: Annotated[Session, Depends(db)],
         tenant_id: Annotated[uuid.UUID, Depends(current_tenant)],
     ) -> dict:
-        lead = load_lead(lead_id, session, tenant_id)
-        run = session.get(Run, lead.run_id)
-        breakdown = session.scalars(select(ScoreBreakdown).where(ScoreBreakdown.lead_id == lead.id)
-                                    .order_by(ScoreBreakdown.created_at, ScoreBreakdown.id)).all()
+        view = lead_reads.lead_view(session, lead_id, tenant_id)
+        if view is None:
+            raise ApiError(404, "not_found", "lead not found")
+        lead, run, breakdown = view
         # snapshot 1 until re-scoring exists; quality review and opportunity matcher are later tickets
         return {
             "lead_id": str(lead.id), "snapshot_version": 1, "campaign_id": str(run.campaign_id),
@@ -209,18 +194,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lead_id: uuid.UUID, session: Annotated[Session, Depends(db)],
         tenant_id: Annotated[uuid.UUID, Depends(current_tenant)],
     ) -> dict:
-        lead = load_lead(lead_id, session, tenant_id)
-        signals = session.scalars(select(Signal).where(Signal.lead_id == lead.id)
-                                  .order_by(Signal.created_at, Signal.id)).all()
-        links = session.execute(select(SignalEvidence.signal_id, SignalEvidence.observation_id)
-                                .where(SignalEvidence.signal_id.in_([s.id for s in signals]))).all() if signals else []
+        evidence = lead_reads.lead_evidence(session, lead_id, tenant_id)
+        if evidence is None:
+            raise ApiError(404, "not_found", "lead not found")
+        lead, signals, links, observations, artifacts = evidence
         evidence_ids: dict[uuid.UUID, list[str]] = {}
         for signal_id, observation_id in links:
             evidence_ids.setdefault(signal_id, []).append(str(observation_id))
-        observations = session.scalars(select(Observation).where(
-            Observation.id.in_([o for _, o in links]))).all() if links else []
-        artifacts = {a.id: a for a in session.scalars(select(Artifact).where(
-            Artifact.id.in_([o.artifact_id for o in observations]))).all()} if observations else {}
         return {
             "lead_id": str(lead.id),
             "signals": [{"signal_id": str(s.id), "code": s.code, "role": s.role, "state": s.state,

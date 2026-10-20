@@ -162,9 +162,10 @@ def test_lead_evidence_groups_signals_links_observations_and_artifacts(session, 
     lead, signals, links, observations, artifacts = evidence
     assert lead.id == graph["lead"].id
     assert [signal.code for signal in signals] == ["signal_1", "signal_2"]
-    assert [(str(signal_id), str(observation_id)) for signal_id, observation_id in links] == [
+    # The preserved query has no ORDER BY, so the link pairs are compared as a set.
+    assert {(str(signal_id), str(observation_id)) for signal_id, observation_id in links} == {
         (str(graph["signals"][0].id), str(graph["observations"][0].id)),
-        (str(graph["signals"][1].id), str(graph["observations"][1].id))]
+        (str(graph["signals"][1].id), str(graph["observations"][1].id))}
     assert {observation.id for observation in observations} == {
         observation.id for observation in graph["observations"]}
     assert set(artifacts) == {graph["artifact"].id}
